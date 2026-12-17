@@ -332,8 +332,9 @@
         .quiz-load-btn, .quiz-random-btn { padding: 7px 12px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--fill-soft); color: var(--text); font: inherit; cursor: pointer; }
         @media (hover: hover) { .quiz-load-btn:hover:not(:disabled), .quiz-random-btn:hover:not(:disabled) { background: var(--tint-hover); } }
         .quiz-random-btn:disabled { opacity: .45; cursor: default; }
-        .quiz-list { display: flex; flex-direction: column; gap: 4px; }
-        .quiz-item { width: 100%; padding: 9px 8px; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 6px; background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+        .quiz-list { display: flex; flex-direction: column; }
+        .quiz-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--hairline); }
+        .quiz-item { flex: 1 1 auto; min-width: 0; padding: 9px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
         @media (hover: hover) { .quiz-item:hover { background: var(--tint-hover); } }
         .quiz-empty { color: var(--muted); font-size: 13px; padding: 8px 4px; }
         .position-labels-panel { gap: 10px; min-height: 0; }
@@ -755,6 +756,8 @@
             quizLoad: '読込',
             quizRandom: 'ランダム出題',
             quizRegister: '登録',
+            quizDelete: 'クイズ登録を解除',
+            quizDeleteConfirm: 'クイズ登録を解除します。コメントは残ります。よろしいですか？',
             quizEmpty: 'クイズを読み込んでください。',
             quizSideBlack: '黒先',
             quizSideWhite: '白先',
@@ -811,6 +814,8 @@
             quizLoad: '读取',
             quizRandom: '随机出题',
             quizRegister: '登记',
+            quizDelete: '取消测验标记',
+            quizDeleteConfirm: '取消此测验标记，保留评论内容。确定吗？',
             quizEmpty: '请读取测验题。',
             quizSideBlack: '黑先',
             quizSideWhite: '白先',
@@ -1272,13 +1277,17 @@
         }
         loadedQuizzes.forEach((quiz, index) => {
             const row = document.createElement('div');
+            row.className = 'quiz-row';
             row.setAttribute('role', 'listitem');
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'quiz-item';
             button.textContent = `#${index + 1} ${quiz.side === 1 ? text.quizSideBlack : text.quizSideWhite}`;
             button.addEventListener('click', () => showQuiz(quiz));
-            row.appendChild(button);
+            const actions = document.createElement('div');
+            actions.className = 'label-item-actions';
+            actions.appendChild(createLabelActionButton('×', text.quizDelete, () => deleteQuizRegistration(quiz)));
+            row.append(button, actions);
             quizList.appendChild(row);
         });
     }
@@ -1292,6 +1301,16 @@
         updateUI();
         updateCommentEditable();
         saveAppSettingsToLocalStorage(buildAppSettings());
+    }
+
+    function deleteQuizRegistration(quiz) {
+        const data = posDb[quiz.posKey];
+        if (!data || !isQuizComment(data.c)) return;
+        if (!confirm(getCurrentTranslation().quizDeleteConfirm)) return;
+        data.c = data.c.replace(/^\[Q\] ?(?:\r?\n)?/, '');
+        if (getCanonicalInfo(currentNodeId).key === quiz.posKey) commentArea.value = data.c;
+        loadedQuizzes = collectQuizzes(quizListRootNodeId);
+        renderQuizList();
     }
 
     function loadQuizzesFromCurrentPosition() {
