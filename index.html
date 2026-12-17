@@ -615,6 +615,7 @@
             <div class="quiz-actions">
                 <button id="loadQuizzesBtn" class="quiz-load-btn" type="button">読込</button>
                 <button id="randomQuizBtn" class="quiz-random-btn" type="button" disabled>ランダム出題</button>
+                <button id="registerQuizBtn" class="quiz-load-btn" type="button">登録</button>
             </div>
             <div id="quizList" class="quiz-list" role="list"></div>
         </div>
@@ -683,6 +684,7 @@
     const quizList = document.getElementById('quizList');
     const loadQuizzesBtn = document.getElementById('loadQuizzesBtn');
     const randomQuizBtn = document.getElementById('randomQuizBtn');
+    const registerQuizBtn = document.getElementById('registerQuizBtn');
     const labelInput1 = document.getElementById('labelInput1');
     const labelInput2 = document.getElementById('labelInput2');
     const labelInput3 = document.getElementById('labelInput3');
@@ -746,12 +748,13 @@
             helpTitle: '使い方・ショートカット',
             helpOpen: '使い方・ショートカットを開く',
             helpClose: '閉じる',
-            helpShortcutsHtml: '・<b>Delete</b> で 1 手削除 / <b>Ctrl+F</b> で記号等表示切替<br>・<b>Ctrl+クリック</b> で交点ラベル入力 / <b>Shift+クリック</b> で連番入力 / <b>Alt+クリック</b> でクイズ登録<br>・<b>Ctrl+O</b> で読込 / <b>Ctrl+S</b> で書出 / <b>Ctrl+Shift+S</b> でブラウザに保存<br>・<b>Ctrl+;</b> でコメント入力切替 / <b>Ctrl+Shift+;</b>でタブ切替',
+            helpShortcutsHtml: '・<b>Delete</b> で 1 手削除 / <b>Ctrl+F</b> で記号等表示切替<br>・<b>Ctrl+クリック</b> で交点ラベル入力 / <b>Shift+クリック</b> で連番入力 / <b>Alt+Q</b> でクイズ登録<br>・<b>Ctrl+O</b> で読込 / <b>Ctrl+S</b> で書出 / <b>Ctrl+Shift+S</b> でブラウザに保存<br>・<b>Ctrl+;</b> でコメント入力切替 / <b>Ctrl+Shift+;</b>でタブ切替',
             commentTab: 'コメント',
             labelsTab: '索引',
             quizTab: 'クイズ',
             quizLoad: '読込',
             quizRandom: 'ランダム出題',
+            quizRegister: '登録',
             quizEmpty: 'クイズを読み込んでください。',
             quizSideBlack: '黒先',
             quizSideWhite: '白先',
@@ -801,12 +804,13 @@
             helpTitle: '使用方法・快捷键',
             helpOpen: '打开使用方法和快捷键',
             helpClose: '关闭',
-            helpShortcutsHtml: '・按 <b>Ctrl+O</b> 读取 / 按 <b>Ctrl+S</b> 导出 / 按 <b>Ctrl+Shift+S</b> 保存到浏览器<br>・按 <b>Delete</b> 删除一手 / 按 <b>Ctrl+F</b> 切换符号显示<br>・<b>Ctrl+点击</b> 输入交点标签 / <b>Shift+点击</b> 输入连续编号 / <b>Alt+点击</b> 注册测验<br>・按 <b>Ctrl+;</b> 切换评论输入 / 按 <b>Ctrl+Shift+;</b> 切换标签页',
+            helpShortcutsHtml: '・按 <b>Ctrl+O</b> 读取 / 按 <b>Ctrl+S</b> 导出 / 按 <b>Ctrl+Shift+S</b> 保存到浏览器<br>・按 <b>Delete</b> 删除一手 / 按 <b>Ctrl+F</b> 切换符号显示<br>・<b>Ctrl+点击</b> 输入交点标签 / <b>Shift+点击</b> 输入连续编号 / <b>Alt+Q</b> 注册测验<br>・按 <b>Ctrl+;</b> 切换评论输入 / 按 <b>Ctrl+Shift+;</b> 切换标签页',
             commentTab: '评论',
             labelsTab: '索引',
             quizTab: '测验',
             quizLoad: '读取',
             quizRandom: '随机出题',
+            quizRegister: '登记',
             quizEmpty: '请读取测验题。',
             quizSideBlack: '黑先',
             quizSideWhite: '白先',
@@ -2411,6 +2415,7 @@
         quizTabBtn.textContent = text.quizTab;
         loadQuizzesBtn.textContent = text.quizLoad;
         randomQuizBtn.textContent = text.quizRandom;
+        registerQuizBtn.textContent = text.quizRegister;
         labelInput1.placeholder = text.labelInput1Placeholder;
         labelInput2.placeholder = text.labelInput2Placeholder;
         labelInput3.placeholder = text.labelInput3Placeholder;
@@ -2502,7 +2507,7 @@
         const mouseX = (e.clientX - rect.left) * scaleX, mouseY = (e.clientY - rect.top) * scaleY;
         const px = Math.round((mouseX - MARGIN_L) / CELL_SIZE), py = Math.round((mouseY - MARGIN_T) / CELL_SIZE);
         if (px < 0 || px >= BOARD_SIZE || py < 0 || py >= BOARD_SIZE) return;
-        if (!showHints && !e.ctrlKey && !e.shiftKey && !e.altKey && !hintsRevealedForCurrentPosition) {
+        if (!showHints && !e.ctrlKey && !e.shiftKey && !hintsRevealedForCurrentPosition) {
             hintsRevealedForCurrentPosition = true;
             updateUI();
             setActiveSideTab('comment');
@@ -2512,11 +2517,6 @@
 
         const { key, index } = getCanonicalInfo(currentNodeId);
         const [cx, cy] = inverseTransform(px, py, index);
-
-        if (e.altKey) {
-            registerCurrentQuiz();
-            return;
-        }
 
         if (e.ctrlKey) {
             if (!posDb[key]) posDb[key] = { c: '', l: {}, n: {} };
@@ -2585,6 +2585,7 @@
 
     loadQuizzesBtn.addEventListener('click', loadQuizzesFromCurrentPosition);
     randomQuizBtn.addEventListener('click', showRandomQuiz);
+    registerQuizBtn.addEventListener('click', registerCurrentQuiz);
 
     commentArea.addEventListener('keydown', (e) => {
         if (document.activeElement !== commentArea) return;
@@ -2921,6 +2922,11 @@
     }
 
     document.addEventListener('keydown', (e) => {
+        if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'q') {
+            e.preventDefault();
+            registerCurrentQuiz();
+            return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Semicolon') {
             e.preventDefault();
             toggleSideTab();
